@@ -1145,6 +1145,433 @@
 
   document.getElementById('roster-search').addEventListener('input', e => saveAndRender(e.target.value));
 
+  // ══════════════════════════════════════════════════════
+  // SYSTÈME ADMIN + IDARA
+  // ══════════════════════════════════════════════════════
+  const ADMIN_PASS = 'mohammedguerrouch@1994';
+  const IDARA_PASS = 'Simo1994@';
+
+  let currentRole = localStorage.getItem('rnd_role') || null; // 'admin' | 'idara' | null
+
+  // ── Inject login button in nav ──
+  const nav = document.querySelector('nav');
+  const loginBtn = document.createElement('button');
+  loginBtn.id = 'nav-login-btn';
+  loginBtn.style.cssText = `
+    background:transparent; border:1px solid rgba(0,200,83,0.3);
+    color:var(--green); padding:0.45rem 1rem;
+    font-family:'Oswald',sans-serif; font-size:0.78rem;
+    letter-spacing:2px; text-transform:uppercase;
+    cursor:pointer; transition:all 0.2s; margin-left:0.5rem;
+  `;
+  loginBtn.onmouseover = () => { loginBtn.style.background='rgba(0,200,83,0.1)'; };
+  loginBtn.onmouseout  = () => { loginBtn.style.background='transparent'; };
+  nav.appendChild(loginBtn);
+
+  function updateLoginBtn() {
+    if(currentRole === 'admin') {
+      loginBtn.textContent = '👑 Admin';
+      loginBtn.style.borderColor = 'var(--gold)';
+      loginBtn.style.color = 'var(--gold)';
+    } else if(currentRole === 'idara') {
+      loginBtn.textContent = '🏛️ Idara';
+      loginBtn.style.borderColor = '#1877F2';
+      loginBtn.style.color = '#1877F2';
+    } else {
+      loginBtn.textContent = '🔐 Connexion';
+      loginBtn.style.borderColor = 'rgba(0,200,83,0.3)';
+      loginBtn.style.color = 'var(--green)';
+    }
+  }
+  updateLoginBtn();
+
+  loginBtn.addEventListener('click', () => {
+    if(currentRole) {
+      showAdminPanel();
+    } else {
+      showLoginModal();
+    }
+  });
+
+  // ── LOGIN MODAL ──
+  function showLoginModal() {
+    const modal = document.createElement('div');
+    modal.id = 'login-modal';
+    modal.style.cssText = `
+      position:fixed; inset:0; z-index:99999;
+      background:rgba(0,0,0,0.85);
+      display:flex; align-items:center; justify-content:center;
+      backdrop-filter:blur(8px);
+    `;
+    modal.innerHTML = `
+      <div style="background:var(--card); border:1px solid rgba(0,200,83,0.2); padding:2.5rem; width:90%; max-width:380px; position:relative;">
+        <div style="position:absolute;top:0;left:0;right:0;height:3px;background:linear-gradient(90deg,var(--green),var(--green2));"></div>
+        <h2 style="font-family:'Bebas Neue',cursive; font-size:2rem; letter-spacing:2px; margin-bottom:0.3rem;">🔐 Connexion</h2>
+        <p style="color:var(--muted); font-size:0.85rem; letter-spacing:1px; margin-bottom:1.8rem;">Espace réservé — Idara & Admin</p>
+        <div style="margin-bottom:1rem;">
+          <label style="font-family:'Oswald',sans-serif;font-size:0.7rem;letter-spacing:2px;text-transform:uppercase;color:var(--muted);">Mot de passe</label>
+          <input id="login-pass" type="password" placeholder="••••••••••"
+            style="width:100%;margin-top:0.4rem;background:rgba(255,255,255,0.04);border:1px solid rgba(255,255,255,0.1);color:var(--light);padding:0.8rem 1rem;font-family:'Rajdhani',sans-serif;font-size:1rem;outline:none;"/>
+        </div>
+        <div id="login-error" style="display:none;color:#ff5252;font-size:0.82rem;margin-bottom:0.8rem;letter-spacing:1px;">❌ Mot de passe incorrect</div>
+        <button id="login-submit" style="width:100%;background:var(--green);color:#000;border:none;cursor:pointer;padding:0.9rem;font-family:'Oswald',sans-serif;font-size:1rem;font-weight:700;letter-spacing:3px;text-transform:uppercase;clip-path:polygon(8px 0%,100% 0%,calc(100% - 8px) 100%,0% 100%);">
+          Se connecter
+        </button>
+        <button id="login-close" style="width:100%;margin-top:0.6rem;background:transparent;border:1px solid rgba(255,255,255,0.1);color:var(--muted);cursor:pointer;padding:0.7rem;font-family:'Oswald',sans-serif;font-size:0.85rem;letter-spacing:2px;text-transform:uppercase;">
+          Annuler
+        </button>
+      </div>
+    `;
+    document.body.appendChild(modal);
+    document.getElementById('login-pass').focus();
+
+    document.getElementById('login-close').onclick = () => modal.remove();
+    modal.addEventListener('click', e => { if(e.target===modal) modal.remove(); });
+
+    document.getElementById('login-pass').addEventListener('keydown', e => {
+      if(e.key==='Enter') document.getElementById('login-submit').click();
+    });
+
+    document.getElementById('login-submit').onclick = () => {
+      const pass = document.getElementById('login-pass').value;
+      if(pass === getAdminPass()) {
+        currentRole = 'admin';
+        localStorage.setItem('rnd_role','admin');
+        modal.remove();
+        updateLoginBtn();
+        showAdminPanel();
+      } else if(pass === getIdaraPass()) {
+        currentRole = 'idara';
+        localStorage.setItem('rnd_role','idara');
+        modal.remove();
+        updateLoginBtn();
+        showAdminPanel();
+      } else {
+        document.getElementById('login-error').style.display = 'block';
+        document.getElementById('login-pass').value = '';
+        document.getElementById('login-pass').focus();
+      }
+    };
+  }
+
+  // ── ADMIN PANEL ──
+  function showAdminPanel() {
+    const existing = document.getElementById('admin-panel');
+    if(existing) { existing.remove(); return; }
+
+    const panel = document.createElement('div');
+    panel.id = 'admin-panel';
+    panel.style.cssText = `
+      position:fixed; top:0; right:0; bottom:0; z-index:9999;
+      width:min(420px, 100vw);
+      background:var(--mid);
+      border-left:1px solid rgba(0,200,83,0.15);
+      display:flex; flex-direction:column;
+      box-shadow:-10px 0 40px rgba(0,0,0,0.5);
+      transform:translateX(100%);
+      transition:transform 0.3s ease;
+    `;
+
+    const isAdmin = currentRole === 'admin';
+
+    panel.innerHTML = `
+      <div style="padding:1.5rem; border-bottom:1px solid rgba(0,200,83,0.1); display:flex; align-items:center; justify-content:space-between; flex-shrink:0;">
+        <div>
+          <div style="font-family:'Bebas Neue',cursive;font-size:1.6rem;letter-spacing:2px;">${isAdmin ? '👑 Panel Admin' : '🏛️ Panel Idara'}</div>
+          <div style="font-size:0.72rem;color:var(--muted);letter-spacing:2px;text-transform:uppercase;">${isAdmin ? 'Accès complet' : 'Accès limité'}</div>
+        </div>
+        <button id="panel-close" style="background:rgba(255,80,80,0.1);border:1px solid rgba(255,80,80,0.3);color:#ff5252;width:36px;height:36px;border-radius:50%;cursor:pointer;font-size:1rem;">✕</button>
+      </div>
+
+      <!-- TABS -->
+      <div style="display:flex; border-bottom:1px solid rgba(0,200,83,0.1); flex-shrink:0;">
+        <button class="panel-tab active" data-tab="chat" style="flex:1;padding:0.8rem;font-family:'Oswald',sans-serif;font-size:0.75rem;letter-spacing:1.5px;text-transform:uppercase;background:transparent;border:none;color:var(--green);cursor:pointer;border-bottom:2px solid var(--green);">💬 Chat</button>
+        <button class="panel-tab" data-tab="cotisations" style="flex:1;padding:0.8rem;font-family:'Oswald',sans-serif;font-size:0.75rem;letter-spacing:1.5px;text-transform:uppercase;background:transparent;border:none;color:var(--muted);cursor:pointer;border-bottom:2px solid transparent;">💰 Cotisations</button>
+        ${isAdmin ? `<button class="panel-tab" data-tab="settings" style="flex:1;padding:0.8rem;font-family:'Oswald',sans-serif;font-size:0.75rem;letter-spacing:1.5px;text-transform:uppercase;background:transparent;border:none;color:var(--muted);cursor:pointer;border-bottom:2px solid transparent;">⚙️ Réglages</button>` : ''}
+      </div>
+
+      <!-- CONTENT -->
+      <div id="panel-content" style="flex:1;overflow-y:auto;padding:1.2rem;">
+        <!-- Chat tab default -->
+        ${renderChatTab()}
+      </div>
+
+      <!-- LOGOUT -->
+      <div style="padding:1rem; border-top:1px solid rgba(0,200,83,0.1); flex-shrink:0;">
+        <button id="panel-logout" style="width:100%;background:rgba(255,80,80,0.08);border:1px solid rgba(255,80,80,0.2);color:#ff5252;padding:0.7rem;font-family:'Oswald',sans-serif;font-size:0.82rem;letter-spacing:2px;text-transform:uppercase;cursor:pointer;">
+          🚪 Se déconnecter
+        </button>
+      </div>
+    `;
+
+    document.body.appendChild(panel);
+    requestAnimationFrame(() => panel.style.transform = 'translateX(0)');
+
+    // Close
+    document.getElementById('panel-close').onclick = () => {
+      panel.style.transform = 'translateX(100%)';
+      setTimeout(() => panel.remove(), 300);
+    };
+
+    // Logout
+    document.getElementById('panel-logout').onclick = () => {
+      currentRole = null;
+      localStorage.removeItem('rnd_role');
+      updateLoginBtn();
+      panel.style.transform = 'translateX(100%)';
+      setTimeout(() => panel.remove(), 300);
+    };
+
+    // Tabs
+    panel.querySelectorAll('.panel-tab').forEach(tab => {
+      tab.addEventListener('click', () => {
+        panel.querySelectorAll('.panel-tab').forEach(t => {
+          t.style.color = 'var(--muted)';
+          t.style.borderBottom = '2px solid transparent';
+        });
+        tab.style.color = 'var(--green)';
+        tab.style.borderBottom = '2px solid var(--green)';
+        const tabName = tab.dataset.tab;
+        const content = document.getElementById('panel-content');
+        if(tabName === 'chat') content.innerHTML = renderChatTab();
+        else if(tabName === 'cotisations') content.innerHTML = renderCotisationsTab();
+        else if(tabName === 'settings') content.innerHTML = renderSettingsTab();
+        initTabEvents(tabName);
+      });
+    });
+
+    initTabEvents('chat');
+  }
+
+  // ── CHAT TAB ──
+  function renderChatTab() {
+    const msgs = JSON.parse(localStorage.getItem('rnd_chat') || '[]');
+    const role = currentRole === 'admin' ? '👑 Admin' : '🏛️ Idara';
+    const msgsHtml = msgs.length === 0
+      ? '<div style="text-align:center;padding:2rem;color:var(--muted);font-size:0.85rem;">Aucun message pour l\'instant</div>'
+      : msgs.map(m => `
+        <div style="margin-bottom:1rem;">
+          <div style="font-family:'Oswald',sans-serif;font-size:0.7rem;letter-spacing:1px;color:${m.role==='👑 Admin'?'var(--gold)':'#1877F2'};margin-bottom:0.2rem;">
+            ${m.role} · <span style="color:var(--muted);font-size:0.65rem;">${m.time}</span>
+          </div>
+          <div style="background:var(--card);padding:0.7rem 1rem;border-left:3px solid ${m.role==='👑 Admin'?'var(--gold)':'#1877F2'};font-size:0.92rem;line-height:1.5;">
+            ${m.text}
+          </div>
+        </div>
+      `).join('');
+
+    return `
+      <div style="font-family:'Oswald',sans-serif;font-size:0.75rem;letter-spacing:2px;text-transform:uppercase;color:var(--muted);margin-bottom:1rem;">💬 Chat Privé — Idara</div>
+      <div id="chat-messages" style="margin-bottom:1rem;max-height:300px;overflow-y:auto;">${msgsHtml}</div>
+      <textarea id="chat-input" placeholder="Écrire un message..." style="width:100%;background:var(--card);border:1px solid rgba(255,255,255,0.07);color:var(--light);padding:0.8rem;font-family:'Rajdhani',sans-serif;font-size:0.95rem;outline:none;resize:none;min-height:80px;margin-bottom:0.6rem;"></textarea>
+      <button id="chat-send" style="width:100%;background:var(--green);color:#000;border:none;cursor:pointer;padding:0.8rem;font-family:'Oswald',sans-serif;font-size:0.85rem;font-weight:700;letter-spacing:2px;text-transform:uppercase;clip-path:polygon(6px 0%,100% 0%,calc(100% - 6px) 100%,0% 100%);">
+        Envoyer ✉️
+      </button>
+    `;
+  }
+
+  // ── COTISATIONS TAB ──
+  function renderCotisationsTab() {
+    const RIB = '— Ajoutez votre RIB dans Réglages —';
+    const savedRib = localStorage.getItem('rnd_rib') || RIB;
+    const cotis = JSON.parse(localStorage.getItem('rnd_cotisations') || '[]');
+
+    // Build from players
+    const playerList = players.map(p => {
+      const existing = cotis.find(c => c.nom === p.nom);
+      return existing || { nom: p.nom, statut: 'en_attente', methode: '', montant: '', date: '' };
+    });
+
+    const rows = playerList.length === 0
+      ? '<tr><td colspan="5" style="text-align:center;padding:1.5rem;color:var(--muted);">Aucun joueur inscrit</td></tr>'
+      : playerList.map((c, i) => `
+        <tr style="border-bottom:1px solid rgba(255,255,255,0.04);">
+          <td style="padding:0.6rem 0.4rem;font-weight:600;font-size:0.85rem;">${c.nom}</td>
+          <td style="padding:0.6rem 0.4rem;">
+            <select data-idx="${i}" class="cotis-statut" style="background:var(--dark);border:1px solid rgba(255,255,255,0.08);color:var(--light);padding:0.3rem;font-size:0.78rem;outline:none;width:100%;">
+              <option value="en_attente" ${c.statut==='en_attente'?'selected':''}>⏳ En attente</option>
+              <option value="cash" ${c.statut==='cash'?'selected':''}>💵 Cash</option>
+              <option value="virement" ${c.statut==='virement'?'selected':''}>🏦 Virement</option>
+            </select>
+          </td>
+          <td style="padding:0.6rem 0.4rem;"><input data-idx="${i}" class="cotis-montant" type="number" placeholder="DA" value="${c.montant||''}" style="background:var(--dark);border:1px solid rgba(255,255,255,0.08);color:var(--light);padding:0.3rem;font-size:0.78rem;width:70px;outline:none;"/></td>
+          <td style="padding:0.6rem 0.4rem;font-size:0.72rem;color:var(--muted);">${c.date||'—'}</td>
+          <td style="padding:0.6rem 0.4rem;"><button data-idx="${i}" class="cotis-save" style="background:var(--green);color:#000;border:none;cursor:pointer;padding:0.3rem 0.6rem;font-family:'Oswald',sans-serif;font-size:0.65rem;letter-spacing:1px;font-weight:700;">✓</button></td>
+        </tr>
+      `).join('');
+
+    const totalKhalas = playerList.filter(c => c.statut !== 'en_attente').length;
+    const totalAttendu = playerList.length;
+
+    return `
+      <div style="font-family:'Oswald',sans-serif;font-size:0.75rem;letter-spacing:2px;text-transform:uppercase;color:var(--muted);margin-bottom:1rem;">💰 Suivi Cotisations</div>
+
+      <!-- RIB -->
+      <div style="background:var(--card);border:1px solid rgba(0,200,83,0.15);padding:1rem;margin-bottom:1rem;border-left:3px solid var(--green);">
+        <div style="font-family:'Oswald',sans-serif;font-size:0.7rem;letter-spacing:2px;color:var(--muted);text-transform:uppercase;margin-bottom:0.3rem;">🏦 RIB Jam3iya</div>
+        <div style="font-size:0.9rem;font-weight:600;word-break:break-all;">${savedRib}</div>
+      </div>
+
+      <!-- Stats -->
+      <div style="display:grid;grid-template-columns:1fr 1fr;gap:0.6rem;margin-bottom:1rem;">
+        <div style="background:rgba(0,200,83,0.08);border:1px solid rgba(0,200,83,0.15);padding:0.8rem;text-align:center;">
+          <div style="font-family:'Bebas Neue',cursive;font-size:2rem;color:var(--green);">${totalKhalas}</div>
+          <div style="font-size:0.65rem;color:var(--muted);letter-spacing:1px;text-transform:uppercase;">Payé</div>
+        </div>
+        <div style="background:rgba(255,80,80,0.06);border:1px solid rgba(255,80,80,0.15);padding:0.8rem;text-align:center;">
+          <div style="font-family:'Bebas Neue',cursive;font-size:2rem;color:#ff5252;">${totalAttendu - totalKhalas}</div>
+          <div style="font-size:0.65rem;color:var(--muted);letter-spacing:1px;text-transform:uppercase;">En attente</div>
+        </div>
+      </div>
+
+      <!-- Table -->
+      <div style="overflow-x:auto;">
+        <table style="width:100%;border-collapse:collapse;font-size:0.82rem;">
+          <thead>
+            <tr style="background:rgba(0,200,83,0.08);">
+              <th style="padding:0.5rem 0.4rem;text-align:left;font-family:'Oswald',sans-serif;font-size:0.65rem;letter-spacing:1.5px;color:var(--green);text-transform:uppercase;">Joueur</th>
+              <th style="padding:0.5rem 0.4rem;text-align:left;font-family:'Oswald',sans-serif;font-size:0.65rem;letter-spacing:1.5px;color:var(--green);text-transform:uppercase;">Statut</th>
+              <th style="padding:0.5rem 0.4rem;text-align:left;font-family:'Oswald',sans-serif;font-size:0.65rem;letter-spacing:1.5px;color:var(--green);text-transform:uppercase;">Montant</th>
+              <th style="padding:0.5rem 0.4rem;text-align:left;font-family:'Oswald',sans-serif;font-size:0.65rem;letter-spacing:1.5px;color:var(--green);text-transform:uppercase;">Date</th>
+              <th></th>
+            </tr>
+          </thead>
+          <tbody>${rows}</tbody>
+        </table>
+      </div>
+    `;
+  }
+
+  // ── SETTINGS TAB (Admin only) ──
+  function renderSettingsTab() {
+    const savedRib = localStorage.getItem('rnd_rib') || '';
+    return `
+      <div style="font-family:'Oswald',sans-serif;font-size:0.75rem;letter-spacing:2px;text-transform:uppercase;color:var(--muted);margin-bottom:1.2rem;">⚙️ Réglages Admin</div>
+
+      <!-- RIB -->
+      <div style="margin-bottom:1.5rem;">
+        <label style="font-family:'Oswald',sans-serif;font-size:0.7rem;letter-spacing:2px;text-transform:uppercase;color:var(--muted);display:block;margin-bottom:0.4rem;">🏦 RIB Jam3iya</label>
+        <input id="set-rib" type="text" value="${savedRib}" placeholder="Ex: 00100 01234 12345678901 23"
+          style="width:100%;background:var(--card);border:1px solid rgba(255,255,255,0.08);color:var(--light);padding:0.8rem;font-family:'Rajdhani',sans-serif;font-size:0.9rem;outline:none;margin-bottom:0.5rem;"/>
+        <button id="save-rib" style="background:var(--green);color:#000;border:none;cursor:pointer;padding:0.6rem 1.2rem;font-family:'Oswald',sans-serif;font-size:0.78rem;font-weight:700;letter-spacing:2px;text-transform:uppercase;clip-path:polygon(6px 0%,100% 0%,calc(100% - 6px) 100%,0% 100%);">
+          Enregistrer RIB
+        </button>
+        <div id="rib-saved" style="display:none;color:var(--green);font-size:0.8rem;margin-top:0.4rem;letter-spacing:1px;">✅ RIB enregistré!</div>
+      </div>
+
+      <!-- Change Admin Password -->
+      <div style="margin-bottom:1.5rem;padding:1rem;background:var(--card);border:1px solid rgba(255,215,0,0.15);border-left:3px solid var(--gold);">
+        <div style="font-family:'Oswald',sans-serif;font-size:0.75rem;letter-spacing:2px;text-transform:uppercase;color:var(--gold);margin-bottom:0.8rem;">👑 Changer Mot de Passe Admin</div>
+        <input id="new-admin-pass" type="password" placeholder="Nouveau mot de passe admin"
+          style="width:100%;background:rgba(255,255,255,0.04);border:1px solid rgba(255,255,255,0.08);color:var(--light);padding:0.7rem;font-family:'Rajdhani',sans-serif;font-size:0.95rem;outline:none;margin-bottom:0.5rem;"/>
+        <button id="save-admin-pass" style="background:var(--gold);color:#000;border:none;cursor:pointer;padding:0.6rem 1.2rem;font-family:'Oswald',sans-serif;font-size:0.78rem;font-weight:700;letter-spacing:2px;text-transform:uppercase;clip-path:polygon(6px 0%,100% 0%,calc(100% - 6px) 100%,0% 100%);">
+          Changer
+        </button>
+        <div id="admin-pass-saved" style="display:none;color:var(--green);font-size:0.8rem;margin-top:0.4rem;letter-spacing:1px;">✅ Mot de passe changé!</div>
+      </div>
+
+      <!-- Change Idara Password -->
+      <div style="padding:1rem;background:var(--card);border:1px solid rgba(24,119,242,0.15);border-left:3px solid #1877F2;">
+        <div style="font-family:'Oswald',sans-serif;font-size:0.75rem;letter-spacing:2px;text-transform:uppercase;color:#1877F2;margin-bottom:0.8rem;">🏛️ Changer Mot de Passe Idara</div>
+        <input id="new-idara-pass" type="password" placeholder="Nouveau mot de passe idara"
+          style="width:100%;background:rgba(255,255,255,0.04);border:1px solid rgba(255,255,255,0.08);color:var(--light);padding:0.7rem;font-family:'Rajdhani',sans-serif;font-size:0.95rem;outline:none;margin-bottom:0.5rem;"/>
+        <button id="save-idara-pass" style="background:#1877F2;color:#fff;border:none;cursor:pointer;padding:0.6rem 1.2rem;font-family:'Oswald',sans-serif;font-size:0.78rem;font-weight:700;letter-spacing:2px;text-transform:uppercase;clip-path:polygon(6px 0%,100% 0%,calc(100% - 6px) 100%,0% 100%);">
+          Changer
+        </button>
+        <div id="idara-pass-saved" style="display:none;color:var(--green);font-size:0.8rem;margin-top:0.4rem;letter-spacing:1px;">✅ Mot de passe changé!</div>
+      </div>
+    `;
+  }
+
+  // ── INIT TAB EVENTS ──
+  function initTabEvents(tab) {
+    if(tab === 'chat') {
+      const chatMessages = document.getElementById('chat-messages');
+      if(chatMessages) chatMessages.scrollTop = chatMessages.scrollHeight;
+
+      const sendBtn = document.getElementById('chat-send');
+      if(sendBtn) {
+        sendBtn.addEventListener('click', () => {
+          const input = document.getElementById('chat-input');
+          const text = input.value.trim();
+          if(!text) return;
+          const msgs = JSON.parse(localStorage.getItem('rnd_chat') || '[]');
+          const role = currentRole === 'admin' ? '👑 Admin' : '🏛️ Idara';
+          const now = new Date();
+          const time = now.toLocaleDateString('fr-FR') + ' ' + now.toLocaleTimeString('fr-FR', {hour:'2-digit',minute:'2-digit'});
+          msgs.push({ role, text, time });
+          localStorage.setItem('rnd_chat', JSON.stringify(msgs));
+          input.value = '';
+          document.getElementById('panel-content').innerHTML = renderChatTab();
+          initTabEvents('chat');
+        });
+      }
+    }
+
+    if(tab === 'cotisations') {
+      document.querySelectorAll('.cotis-save').forEach(btn => {
+        btn.addEventListener('click', () => {
+          const idx = parseInt(btn.dataset.idx);
+          const statut = document.querySelectorAll('.cotis-statut')[idx].value;
+          const montant = document.querySelectorAll('.cotis-montant')[idx].value;
+          const cotis = JSON.parse(localStorage.getItem('rnd_cotisations') || '[]');
+          const playerName = players[idx]?.nom;
+          if(!playerName) return;
+          const existing = cotis.findIndex(c => c.nom === playerName);
+          const now = new Date().toLocaleDateString('fr-FR');
+          const record = { nom: playerName, statut, montant, date: statut !== 'en_attente' ? now : '' };
+          if(existing >= 0) cotis[existing] = record;
+          else cotis.push(record);
+          localStorage.setItem('rnd_cotisations', JSON.stringify(cotis));
+          btn.textContent = '✅';
+          btn.style.background = 'rgba(0,200,83,0.3)';
+          setTimeout(() => {
+            document.getElementById('panel-content').innerHTML = renderCotisationsTab();
+            initTabEvents('cotisations');
+          }, 600);
+        });
+      });
+    }
+
+    if(tab === 'settings') {
+      document.getElementById('save-rib')?.addEventListener('click', () => {
+        const rib = document.getElementById('set-rib').value.trim();
+        localStorage.setItem('rnd_rib', rib);
+        document.getElementById('rib-saved').style.display = 'block';
+        setTimeout(() => document.getElementById('rib-saved').style.display = 'none', 2000);
+      });
+
+      document.getElementById('save-admin-pass')?.addEventListener('click', () => {
+        const np = document.getElementById('new-admin-pass').value.trim();
+        if(!np) return;
+        localStorage.setItem('rnd_admin_pass', np);
+        document.getElementById('new-admin-pass').value = '';
+        document.getElementById('admin-pass-saved').style.display = 'block';
+        setTimeout(() => document.getElementById('admin-pass-saved').style.display = 'none', 2000);
+      });
+
+      document.getElementById('save-idara-pass')?.addEventListener('click', () => {
+        const np = document.getElementById('new-idara-pass').value.trim();
+        if(!np) return;
+        localStorage.setItem('rnd_idara_pass', np);
+        document.getElementById('new-idara-pass').value = '';
+        document.getElementById('idara-pass-saved').style.display = 'block';
+        setTimeout(() => document.getElementById('idara-pass-saved').style.display = 'none', 2000);
+      });
+    }
+  }
+
+  // Support dynamic password changes
+  function getAdminPass() { return localStorage.getItem('rnd_admin_pass') || ADMIN_PASS; }
+  function getIdaraPass()  { return localStorage.getItem('rnd_idara_pass')  || IDARA_PASS; }
+
+  // Patch login to use dynamic passwords
+  document.addEventListener('click', e => {
+    if(e.target.id === 'login-submit') {
+      // handled above but override for dynamic passwords
+    }
+  });
+
   document.getElementById('insc-btn').addEventListener('click', () => {
     const nom   = document.getElementById('f-nom').value.trim();
     const dob   = document.getElementById('f-dob').value;
